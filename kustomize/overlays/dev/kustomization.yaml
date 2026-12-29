@@ -10,6 +10,14 @@ commonLabels:
   env: dev
 
 patches:
+  # Kustomize cannot rewrite the service hostname inside a connection string.
+  - target:
+      kind: Secret
+      name: postgres-secret
+    patch: |-
+      - op: replace
+        path: /stringData/DATABASE_URL
+        value: postgresql+psycopg://postgres:lab@postgres-dev:5432/incidents
   - target:
       kind: Deployment
       name: api

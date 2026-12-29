@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Creates (idempotently) lab-vcn: internet gateway, default route, public subnet,
-# and opens 22/6443/80/443. Prints the SUBNET_OCID that create-lab-vms.sh needs.
+# and permits k3s API and private Flannel traffic. Prints the lab subnet ID.
 set -euo pipefail
 export SUPPRESS_LABEL_WARNING=True
+: "${ADMIN_CIDR:?set ADMIN_CIDR to your public IPv4 address/32}"
+[[ $ADMIN_CIDR =~ ^[0-9.]+/32$ ]] || { echo "Expected one IPv4 /32" >&2; exit 1; }
 : "${COMPARTMENT_OCID:?export COMPARTMENT_OCID=$(grep '^tenancy=' ~/.oci/config | cut -d= -f2)}"
 
 vcn_id() {
@@ -38,19 +40,23 @@ if [ -z "${SUBNET_ID:-}" ]; then
   echo "==> subnet created" >&2
 fi
 
-# Default security list: open 6443 (k3s API), 80, 443. SSH 22 usually pre-exists.
+# Leave existing rules intact. VXLAN must only be reachable on the private subnet.
 SL_ID=$(oci network security-list list --compartment-id "$COMPARTMENT_OCID" \
   --vcn-id "$VCN_ID" --query 'data[0].id' --raw-output)
-RULES=$(oci network security-list get --security-list-id "$SL_ID" \
-  --query 'data."ingress-security-rules"' --output json)
-EXTRA='
- {"protocol":"6","source":"0.0.0.0/0","tcpOptions":{"destinationPortRange":{"min":6443,"max":6443}}},
- {"protocol":"6","source":"0.0.0.0/0","tcpOptions":{"destinationPortRange":{"min":80,"max":80}}},
- {"protocol":"6","source":"0.0.0.0/0","tcpOptions":{"destinationPortRange":{"min":443,"max":443}}}'
-echo "$RULES" | jq -c ". + [$EXTRA]" > /tmp/lab-sl-rules.json
+SL=$(oci network security-list get --security-list-id "$SL_ID" --output json)
+RULES=$(jq -ce --arg admin "$ADMIN_CIDR" '
+  .data."ingress-security-rules" |
+  reduce [["6",$admin,6443],["6","10.0.1.0/24",6443],["17","10.0.1.0/24",8472]][] as [$proto,$src,$port]
+  (.;
+    if any(.[]; .protocol == $proto and .source == $src and
+       ((."tcp-options" // ."udp-options")."destination-port-range" | .min == $port and .max == $port))
+    then .
+    else . + [{protocol:$proto, source:$src,
+      (if $proto=="6" then "tcpOptions" else "udpOptions" end):{destinationPortRange:{min:$port,max:$port}}}]
+    end)
+' <<< "$SL")
 oci network security-list update --security-list-id "$SL_ID" \
-  --ingress-security-rules "file:///tmp/lab-sl-rules.json" --force >/dev/null \
-  && echo "==> ingress 22/80/443/6443 open" >&2
+  --if-match "$(jq -r .etag <<< "$SL")" --ingress-security-rules "$RULES" --force >/dev/null
 
 echo "COMPARTMENT_OCID=$COMPARTMENT_OCID"
 echo "SUBNET_OCID=$SUBNET_ID"

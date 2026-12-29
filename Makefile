@@ -66,10 +66,13 @@ kustomize-test: ## render all overlays
 terraform-test: ## validate/apply/drift-check local namespace infra
 	@scripts/verify.sh terraform
 
-gitops-up: ## install Argo CD Core + git mirror + Application
+ARGO_CORE ?= gitops/core
+argocd-core: ## install the headless Argo CD controllers
 	kubectl create ns argocd --dry-run=client -o yaml | kubectl apply -f -
-	kubectl apply -n argocd -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/core/install.yaml
-	kubectl rollout status -n argocd deploy/argocd-application-controller --timeout=300s
+	kubectl apply --server-side -n argocd -l 'app.kubernetes.io/name notin (applicationsets.argoproj.io,argocd-applicationset-controller)' -k $(ARGO_CORE)
+
+gitops-up: argocd-core ## install Argo CD Core + git mirror + Application
+	kubectl rollout status -n argocd statefulset/argocd-application-controller --timeout=300s
 	kubectl apply -f gitops/git-server.yaml
 	kubectl rollout status -n argocd deploy/git-server --timeout=120s
 	@scripts/gitops-push.sh
@@ -77,7 +80,7 @@ gitops-up: ## install Argo CD Core + git mirror + Application
 
 gitops-test: ## check Argo CD sync health
 	kubectl -n argocd get applications
-	KUBECTL_VERIFYSKIP=1 kubectl wait -n argocd app/incident-platform-dev --for=jsonpath='{.status.sync.status}'=Synced --timeout=300s || true
+	kubectl wait -n argocd application/incident-platform-dev --for=jsonpath='{.status.sync.status}'=Synced --timeout=300s
 	@kubectl -n argocd get applications
 
 monitoring-up: ## install prometheus+grafana+alertmanager stack

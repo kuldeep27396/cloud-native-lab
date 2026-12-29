@@ -1,10 +1,25 @@
 apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: local-lab
+  namespace: argocd
+spec:
+  sourceRepos:
+    - git://git-server.argocd:9418/mirror.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: app
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+---
+apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
   name: incident-platform-dev
   namespace: argocd
 spec:
-  project: default
+  project: local-lab
   source:
     repoURL: git://git-server.argocd:9418/mirror.git
     targetRevision: main

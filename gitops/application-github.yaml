@@ -4,12 +4,27 @@
 # Local counterpart: gitops/application.yaml (in-cluster git mirror) stays as the
 # offline teaching artifact.
 apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: incident-lab
+  namespace: argocd
+spec:
+  sourceRepos:
+    - https://github.com/kuldeep27396/cloud-native-lab.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: app
+  namespaceResourceWhitelist:
+    - group: "*"
+      kind: "*"
+---
+apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
   name: incident-platform-prod
   namespace: argocd
 spec:
-  project: default
+  project: incident-lab
   source:
     repoURL: https://github.com/kuldeep27396/cloud-native-lab.git
     targetRevision: main
@@ -21,5 +36,5 @@ spec:
     automated:
       prune: true
       selfHeal: true
-    syncOptions:
-      - CreateNamespace=true
+    retry:
+      limit: 3

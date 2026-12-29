@@ -93,14 +93,7 @@ OK shape=$SHAPE_USED
 server: $S_STATE $S_IP
 agent:  $A_STATE $A_IP
 
-# 1) k3s server
-ssh -i ~/.ssh/id_ed25519 ubuntu@$S_IP 'curl -sfL https://get.k3s.io | sh - && sudo cat /var/lib/rancher/k3s/server/node-token'
-
-# 2) agent (paste token)
-ssh -i ~/.ssh/id_ed25519 ubuntu@$A_IP "curl -sfL https://get.k3s.io | K3S_URL=https://$S_IP:6443 K3S_TOKEN=<TOKEN> sh -"
-
-# 3) kubeconfig on your Mac
-ssh -i ~/.ssh/id_ed25519 ubuntu@$S_IP 'sudo cat /etc/rancher/k3s/k3s.yaml' > ~/.kube/oci-k3s
-sed -i '' "s/127.0.0.1/$S_IP/" ~/.kube/oci-k3s
-KUBECONFIG=~/.kube/oci-k3s kubectl get nodes
+# Verify both SSH host keys first, then run from the repository root:
+SERVER_IP=$S_IP AGENT_IP=$A_IP scripts/oci-k3s-bootstrap.sh
+scripts/oci-gitops.sh
 NEXT

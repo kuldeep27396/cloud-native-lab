@@ -50,13 +50,57 @@ Prefer the API-key flow over `oci session authenticate` — session tokens expir
 After auth works (`oci iam region list` prints JSON):
 
 ```bash
-# create the 2-VM cluster (asks for your compartment/subnet OCIDs once)
-COMPARTMENT_OCID=ocid1.compartment... SUBNET_OCID=ocid1.subnet... \
-SSH_KEY=~/.ssh/id_ed25519.pub scripts/oracle-create-lab-vms.sh
+# New lab only. Skip VM creation if the pair already exists.
+export COMPARTMENT_OCID=<your-compartment-ocid> ADMIN_CIDR=<your-public-ip>/32
+oracle/setup-network.sh
+export SUBNET_OCID=<subnet-ocid-from-setup>
+SSH_KEY="$HOME/.ssh/id_ed25519.pub" oracle/create-lab-vms.sh
 
-ssh ubuntu@<SERVER_IP>   # day-2: install k3s server
-ssh ubuntu@<AGENT_IP>    # join agent (script prints the join command)
+# Verify the two SSH host keys before the non-interactive bootstrap.
+ssh ubuntu@<server-ip> hostname
+ssh ubuntu@<agent-ip> hostname
+SERVER_IP=<server-ip> AGENT_IP=<agent-ip> scripts/oci-k3s-bootstrap.sh
+scripts/oci-gitops.sh
 ```
+
+## Verify the live cluster without changing your kind context
+
+```bash
+export KUBECONFIG="$HOME/.kube/oci-k3s"  # in a dedicated shell
+kubectl get nodes -o wide
+kubectl -n argocd get application incident-platform-prod \
+  -o jsonpath='{.status.sync.status} {.status.health.status} {.status.operationState.phase} {.status.sync.revision}{"\n"}'
+kubectl -n app get pods,job,pvc
+kubectl get --raw /api/v1/namespaces/app/services/api:80/proxy/readyz
+kubectl get --raw /api/v1/namespaces/app/services/api:80/proxy/version
+kubectl -n app port-forward svc/api 18080:80
+```
+
+Open `http://127.0.0.1:18080/docs` while the last command runs. This is a
+ClusterIP service. There is no public ingress or paid load balancer.
+If your public IP changes, add the new `/32` for TCP 6443 to `lab-vcn`'s
+security list and retire your old rule. Keep SSH access while testing.
+
+### What the bootstrap does on the two E2 Micro VMs
+
+1. `oci-node.sh` adds 2 GiB swap on the existing boot disk, persists it in
+   `fstab`, and sets a 450 MiB Go memory target for the server. This is a soft
+   target. With only 1 GiB per node, API requests can time out during image pulls.
+2. The OCI security list and Ubuntu's `INPUT` chain both need to accept 6443.
+   The script inserts rules before Ubuntu's final `REJECT`. UDP 8472 carries
+   Flannel traffic between private IPs. `FORWARD` lets packets move between
+   pod interfaces. A node can register successfully while pod DNS still fails.
+3. `oci-k3s-bootstrap.sh` skips Traefik, ServiceLB and metrics-server. It adds
+   the public server IP to the TLS certificate, validates the new kubeconfig
+   before replacing the old one and sends the join token over SSH stdin.
+   It waits for both nodes. Never uninstall the server to clear a stale client CA.
+4. `oci-gitops.sh` installs pinned Argo CD Core, omits ApplicationSets and
+   places the repo server on the worker. It creates `app/postgres-secret` once,
+   before applying the AppProject and Application. Preserve that secret with
+   the database: a new random password will not unlock an existing volume.
+5. `oci-micro` inherits `prod`'s image tag. One API pod and PostgreSQL share
+   the worker. There is no HPA, PDB or failover; losing the worker disk loses
+   the lab data. Keep monitoring, Istio and inference exercises on kind.
 
 ## MCP — manage OCI from this client
 

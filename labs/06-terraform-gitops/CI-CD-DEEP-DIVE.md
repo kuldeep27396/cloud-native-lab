@@ -3,7 +3,7 @@
 This is the deep-dive companion to Module 06 (Weekend 2) and the Capstone.
 Everything below references files that exist in this repo:
 
-- `.github/workflows/deploy.yaml` — test → build arm64 → GHCR → manifest bump
+- `.github/workflows/deploy.yaml` — test → build amd64 + arm64 → GHCR → manifest bump
 - `.github/workflows/ci.yaml` — fast checks on every push/PR
 - `gitops/application-github.yaml` — Argo CD watches this GitHub repo
 
@@ -71,7 +71,7 @@ jobs:
       - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
 ```
-- GitHub runners are **x86_64**. Our Oracle VMs are **ARM64 (A1)**. Building
+- The selected GitHub runner and Oracle E2 Micros use **x86_64**. Building
   `linux/arm64` on x86 uses **QEMU emulation** — the same trick Docker Desktop
   uses on Apple Silicon.
 - Known costs (this is a real interview topic): QEMU builds run 2–8× slower and
@@ -80,10 +80,9 @@ jobs:
   The fixes, in order of preference: native arm runners, multi-stage caching,
   building on the target arch in CI, or splitting heavy steps (model download!)
   out of the image build.
-- Why arm64-only (not multi-arch)? Your kind cluster is arm64 too (Apple
-  Silicon), OCI is arm64 — one platform covers both. Multi-arch = `platforms:
-  linux/amd64,linux/arm64`, slower, but universal. Practice changing this in
-  Part 8.
+- A1 and Apple Silicon use arm64. Buildx publishes one image index with both
+  architectures. Containerd selects the matching image on each node. Check
+  `kubectl get nodes -L kubernetes.io/arch` before diagnosing pull failures.
 
 ```yaml
       - uses: docker/login-action@v3
@@ -95,7 +94,8 @@ jobs:
         with:
           context: .
           file: docker/Dockerfile
-          platforms: linux/arm64
+          platforms: linux/amd64,linux/arm64
+          build-args: COMMIT_SHA=${{ github.sha }}
           push: true
           tags: |
             ghcr.io/${{ github.repository_owner }}/incident-api:sha-${{ github.sha }}
@@ -105,8 +105,10 @@ jobs:
   *outside* this repo (another repo's package, a cloud), you'd need a PAT or
   better: OIDC federation (`permissions: id-token: write`) — how modern CI talks
   to clouds without long-lived keys.
-- Two tags, two different philosophies: `sha-<full-sha>` is **immutable and
-  auditable** (the one kustomize pins); `latest` is a convenience that everyone
+- `ARG COMMIT_SHA=dev` supplies a local default. `ENV COMMIT_SHA=$COMMIT_SHA`
+  keeps the build revision in the image so `/version` can report it at runtime.
+- Two tags: `sha-<full-sha>` identifies the build by convention (only a digest
+  guarantees immutability); `latest` is a convenience that everyone
   eventually mistrusts ("what does latest even point at now?"). Production rule:
   deploy by digest or sha-tag, never by `latest`.
 - GHCR path rule: **everything must be lowercase** (`ghcr.io/owner/name`).
@@ -118,7 +120,9 @@ jobs:
       - uses: actions/checkout@v4
         with: { ref: main }
       - name: Install kustomize
-        run: curl -sf "https://raw.githubusercontent.com/kubernetes-sigs/kustomize/master/hack/install_kustomize.sh" | bash
+        run: |
+          curl -sfL https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2Fv5.8.1/kustomize_v5.8.1_linux_amd64.tar.gz | tar xz -C /tmp
+          sudo mv /tmp/kustomize /usr/local/bin/kustomize
       - run: |
           cd kustomize/overlays/prod
           kustomize edit set image \
@@ -174,16 +178,18 @@ kind: Application
 
 ```yaml
 spec:
-  project: default
+  project: incident-lab
 ```
-- Argo CD "projects" = app teams: which repos/namespaces/kinds a project may
-  touch. `default` = unconstrained. Real platforms create one per team.
+- The preceding `AppProject` limits `sourceRepos` to this GitHub repo and
+  `destinations` to the local `app` namespace. `namespaceResourceWhitelist`
+  permits namespaced kinds there. Core had no `default` project on our cluster;
+  referencing it produced `InvalidSpecError`.
 
 ```yaml
   source:
     repoURL: https://github.com/kuldeep27396/cloud-native-lab.git
     targetRevision: main
-    path: kustomize/overlays/prod
+    path: kustomize/overlays/oci-micro
 ```
 - Public repo → Argo CD clones anonymously over HTTPS. **The moment you flip the
   repo private, sync dies** with a repo-auth error — you then add a deploy key or
@@ -206,8 +212,8 @@ spec:
     automated:
       prune: true      # delete cluster resources removed from Git
       selfHeal: true   # revert manual kubectl edits back to Git's version
-    syncOptions:
-      - CreateNamespace=true
+    retry:
+      limit: 3
 ```
 - `prune` + `selfHeal` are what make Git *authoritative*. Delete the Deployment
   with kubectl → Argo recreates it. Edit a replica count by hand → Argo reverts it.
@@ -220,16 +226,21 @@ spec:
 
 1. You push app code → `deploy` starts.
 2. `test` runs pytest (sqlite) → green.
-3. `build-push` emulates arm64, builds `docker/Dockerfile`, pushes
+3. `build-push` builds native amd64 and emulated arm64 from `docker/Dockerfile`, pushes
    `ghcr.io/...:sha-abc123` + `:latest`.
 4. `bump-manifest` rewrites `overlays/prod`'s image tag to that sha, commits
    `[skip ci]`, pushes.
-5. Argo CD (on the OCI k3s) — polling by default every **~3 minutes**, or
-   instantly if you add the GitHub webhook to `/api/webhook` — notices main moved.
+5. Argo CD Core polls GitHub. `oci-micro` imports `../prod`, inherits the
+   new image, removes the demo secret and autoscaling resources, and sets
+   one replica. A refresh can take several minutes.
 6. It diffs desired (Git) vs live (cluster), applies, and reports
    `Healthy/Synced`.
-7. Istio's DestinationRule picks up the new pod `version` labels; your canary
-   weights decide who sees v3.
+7. The `Sync` hook runs `db-init` in wave 1 after the API and database are
+   ready. `BeforeHookCreation` replaces the previous Job because its pod
+   template is immutable. Wait for `operationState.phase=Succeeded` too:
+   `Healthy` can appear while the job is still running.
+8. Compare `/version.commit` with the SHA **inside the image tag**. Argo
+   reports the later bot commit containing the tag. See [live checks](../../oracle/README.md).
 
 If any arrow in that chain runs `kubectl apply` on the cluster from CI, you've
 left GitOps — that's the architecture question interviewers are really asking.
@@ -274,7 +285,7 @@ left GitOps — that's the architecture question interviewers are really asking.
    issues #57/#69). Symptoms: runner kills buildx at random step. Fixes: native
    runners, buildx gha cache, split heavy COPY out of build.
 9. **Wrong-arch image**: build amd64, deploy on arm (or vice versa) →
-   `exec format error` in pod events. Our whole repo is arm64-on-purpose.
+   a missing platform during pull or `exec format error` at startup.
 10. **No kustomize binary on runners** → `command not found` in bump job.
 11. **Lowercase rule** for GHCR paths (Part 1).
 12. **Private-repo flip** silently breaks anonymous Argo CD clone → repo creds.

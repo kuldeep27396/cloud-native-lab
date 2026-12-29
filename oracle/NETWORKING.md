@@ -111,8 +111,12 @@ attached at the subnet level. Rules are (direction, protocol, port, source CIDR)
 | Port | Why we opened it |
 |---|---|
 | 22 | SSH — you administer the VMs |
-| 80 / 443 | HTTP/HTTPS — lab web workloads (k3s ingress later) |
-| 6443 | k3s API server — your Mac's `kubectl` and the agent node talk to the cluster here |
+| TCP 6443 | k3s API server — allow the admin IP `/32` and private node subnet |
+| UDP 8472 | Flannel VXLAN between nodes on `10.0.1.0/24` only |
+
+The first bootstrap used a public agent join. That agent also needs its
+public `/32` until it switches to the private server IP. New joins use the
+private IP. Earlier 80/443 rules do not expose a ClusterIP service.
 
 - **Stateful:** if a VM opens an outbound connection (e.g. `apt update` to port
   443), the *reply* packets are allowed back automatically. You never write
@@ -134,13 +138,13 @@ attached at the subnet level. Rules are (direction, protocol, port, source CIDR)
   network interface, provisioned by one API call.
 - **Why two:** one node is a toy; two nodes is a *cluster* — scheduling, node
   failure, and drain drills become real. `lab-k3s-server` runs the control plane
-  (API server, etcd, scheduler); `lab-k3s-agent` is a worker that runs workloads.
+  (API server, SQLite, scheduler); `lab-k3s-agent` is a worker that runs workloads.
 - **Why ARM (A1):** best free tier (6 GB vs 1 GB). Same k3s, same manifests —
   Kubernetes abstracts the CPU architecture away. [This is also your first taste
   of multi-arch images: anything you `docker build` for these nodes needs an
   arm64 variant or emulation.]
 - Shapes are the cloud's t-shirt sizes: OCPU = cores with hyperthreading counted,
-  memory in GB. Always Free caps you at 4 OCPU/24 GB *total* A1 — we use 2/12.
+  memory in GB. The lab budget caps A1 at 2 OCPUs and 12 GB in total.
 
 ## 7. Port 6443 & the k3s API — the control plane's front door
 
