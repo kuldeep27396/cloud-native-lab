@@ -24,6 +24,13 @@ patches:
       apiVersion: policy/v1
       kind: PodDisruptionBudget
       metadata: {name: api, namespace: app}
+  # Leave the 1 GiB control plane room for the API and SQLite.
+  - target:
+      kind: Deployment|StatefulSet|Job
+    patch: |-
+      - op: add
+        path: /spec/template/spec/nodeSelector
+        value: {kubernetes.io/hostname: lab-k3s-agent}
   - target:
       kind: Deployment
       name: api
