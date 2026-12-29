@@ -33,4 +33,4 @@ patches:
 images:
 - name: incident-api
   newName: ghcr.io/kuldeep27396/incident-api
-  newTag: sha-909071606960f42ed1c67993c0c1935c0c0657eb
+  newTag: sha-4c3b4213255231159afccf78b6f7fb4571a7d142
