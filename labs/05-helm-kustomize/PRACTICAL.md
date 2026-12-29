@@ -1,5 +1,9 @@
 # 05 — Helm & Kustomize: practical lab
 
+[Course](../README.md) / [05 · Helm and Kustomize](README.md) / **3 of 3 · Practical**
+
+> **Local lab:** Use `kind-lab` for these exercises. Check `kubectl config current-context` before changing cluster resources.
+
 Prereq: `make doctor` OK, `helm` installed, cluster `lab` exists (module 02).
 
 ## 1. Lint + render the chart before installing
@@ -109,3 +113,7 @@ Find one service where every environment differs only in replicas/resources.
 Convert it to a Helm chart with one `values-<env>.yaml` per env — or if the
 values layer is trivial, to kustomize overlays. Your PR should be smaller than
 the original manifest set.
+
+---
+
+[← Review MCQs](MCQ.md) · [Course map](../README.md) · **[Next: 06 · Terraform and GitOps →](../06-terraform-gitops/README.md)**

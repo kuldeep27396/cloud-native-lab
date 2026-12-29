@@ -1,5 +1,9 @@
 # 09 — AI inference: practical lab
 
+[Course](../README.md) / [09 · AI inference](README.md) / **3 of 3 · Practical**
+
+> **Local lab:** Use `kind-lab` for these exercises. Check `kubectl config current-context` before changing cluster resources.
+
 Prereq: `make deploy` healthy; model file will be downloaded on first `make ai-up`.
 
 ## 1. Download + verify the model (SHA256-verified)
@@ -125,3 +129,7 @@ Write down the TTFT and tokens/s of your team's actual inference service
 why it's not already on an autoscaler or a speculative-decode setup — the
 answer will tell you more about your org's GPU maturity than the architecture
 diagram.
+
+---
+
+[← Review MCQs](MCQ.md) · [Course map](../README.md) · **[Next: 10 · Incident response →](../10-capstone/README.md)**

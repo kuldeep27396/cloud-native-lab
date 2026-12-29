@@ -1,5 +1,9 @@
 # 04 — Security & scheduling: practical lab
 
+[Course](../README.md) / [04 · Security and scheduling](README.md) / **3 of 3 · Practical**
+
+> **Local lab:** Use `kind-lab` for these exercises. Check `kubectl config current-context` before changing cluster resources.
+
 Prereq: `make deploy` is up from module 02/03.
 
 ## 1. Probes: watch readiness flip
@@ -143,3 +147,7 @@ means: writable tmp, unwritable system dirs, no escalations, no capabilities.
 Pick one service with no probes. Add a `readinessProbe` that fails when its
 dependencies are down (not just "process up") and set a memory limit. Run
 `kubectl top pod` on your staging namespace for a week before touching either.
+
+---
+
+[← Review MCQs](MCQ.md) · [Course map](../README.md) · **[Next: 05 · Helm and Kustomize →](../05-helm-kustomize/README.md)**

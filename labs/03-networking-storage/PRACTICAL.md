@@ -1,5 +1,9 @@
 # 03 — Networking & storage: practical lab
 
+[Course](../README.md) / [03 · Networking and storage](README.md) / **3 of 3 · Practical**
+
+> **Local lab:** Use `kind-lab` for these exercises. Check `kubectl config current-context` before changing cluster resources.
+
 Prereqs: module 02 complete — `make deploy` succeeded, `svc/api` works on
 `localhost:8080` via the port-forward `deploy-core.sh` left running.
 
@@ -141,3 +145,7 @@ Take any stateful workload your team runs untemplated (hand-deployed StatefulSet
 hand-managed PVs). Add one `volumeClaimTemplates` + headless Service in the
 pattern of `kubernetes/workloads/postgres-statefulset.yaml`. It's usually 30
 lines and removes a whole class of "where did my data go" incidents.
+
+---
+
+[← Review MCQs](MCQ.md) · [Course map](../README.md) · **[Next: 04 · Security and scheduling →](../04-security-scheduling/README.md)**

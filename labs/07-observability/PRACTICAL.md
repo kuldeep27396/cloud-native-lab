@@ -1,5 +1,9 @@
 # 07 — Observability: practical lab
 
+[Course](../README.md) / [07 · Observability](README.md) / **3 of 3 · Practical**
+
+> **Local lab:** Use `kind-lab` for these exercises. Check `kubectl config current-context` before changing cluster resources.
+
 Prereq: app deployed and healthy (`make deploy` from module 02).
 
 ## 1. Install the monitoring stack
@@ -136,3 +140,7 @@ Add a `ServiceMonitor` for a service that currently has none. Set up one
 `alertname` on your team's PromQL `error rate > 1% for 5m` and watch it for a
 day before you page on it. You learn more from one near-miss than from a week
 of green dashboards.
+
+---
+
+[← Review MCQs](MCQ.md) · [Course map](../README.md) · **[Next: 08 · Istio →](../08-istio/README.md)**

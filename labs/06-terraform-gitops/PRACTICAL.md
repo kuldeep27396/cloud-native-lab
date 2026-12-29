@@ -1,5 +1,9 @@
 # 06 — Terraform & GitOps: practical lab
 
+[Course](../README.md) / [06 · Terraform and GitOps](README.md) / **3 of 3 · Practical**
+
+> **Local lab:** Use `kind-lab` for these exercises. Check `kubectl config current-context` before changing cluster resources.
+
 Prereq: cluster `lab` running, kubectl context `kind-lab`. Terraform installed
 (`make doctor` checks it).
 
@@ -154,3 +158,7 @@ Take one namespace your team manages by hand and write the
 namespace/quota/limit-range as 40 lines of Terraform in the shape of
 `terraform/local/main.tf`. No module structure, no workspaces — just stop SSHing
 into things.
+
+---
+
+[← Review MCQs](MCQ.md) · [Course map](../README.md) · **[Next: 07 · Observability →](../07-observability/README.md)**

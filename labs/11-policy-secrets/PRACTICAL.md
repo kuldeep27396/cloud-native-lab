@@ -1,5 +1,9 @@
 # Module 11 practical — ~90 minutes
 
+[Course](../README.md) / [11 · Policy and secrets](README.md) / **3 of 3 · Practical**
+
+> **Local lab:** Use `kind-lab` for these exercises. Check `kubectl config current-context` before changing cluster resources.
+
 Run everything from the repo root. Prereq: core stack deployed (`make deploy`).
 
 ## A. Gatekeeper — policy in the request path
@@ -79,3 +83,7 @@ Done-when checklist:
 - [ ] violated pod rejected with BOTH messages; object never created
 - [ ] ExternalSecret shows SecretSynced and the app boots on the ESO-owned Secret
 - [ ] can name the KES→ESO succession and why Vault vs Akeyless is a deployment-model choice, not a feature choice
+
+---
+
+[← Review MCQs](MCQ.md) · [Course map](../README.md) · **[Finish: interview practice →](../../interview/questions.md)**

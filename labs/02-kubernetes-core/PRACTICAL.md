@@ -1,5 +1,9 @@
 # 02 — Kubernetes core: practical lab
 
+[Course](../README.md) / [02 · Kubernetes core](README.md) / **3 of 3 · Practical**
+
+> **Local lab:** Use `kind-lab` for these exercises. Check `kubectl config current-context` before changing cluster resources.
+
 Prereqs: `make doctor` passes, no cluster yet or a cluster you're OK replacing.
 
 ## 1. Create a real 3-node cluster
@@ -146,3 +150,7 @@ Find a service deployed by hand or by a bespoke script. Write its Deployment +
 Service + one probe in a PR, exactly in the style of
 `kubernetes/fundamentals/`, even if you don't merge it. You'll learn more in
 that diff than in a week of reading.
+
+---
+
+[← Review MCQs](MCQ.md) · [Course map](../README.md) · **[Next: 03 · Networking and storage →](../03-networking-storage/README.md)**

@@ -5,6 +5,12 @@ Kustomize → Terraform → GitOps → Prometheus/Grafana → Istio → AI infer
 always on the same small incident-management app. Four weekends, ~80 exercises,
 170 interview questions.
 
+## [Start the course →](labs/README.md)
+
+Work through 11 modules in order. Each has **Theory → 5 MCQs with explanations → Practical**.
+Start with [01 · Docker](labs/01-docker/README.md), or use the [course index](labs/README.md)
+to resume any step. Interview questions and troubleshooting guides are optional review.
+
 ## Quickstart
 
 ```bash
@@ -15,8 +21,6 @@ make docker-up  # run the app stack in compose
 make deploy     # build images, load into kind, deploy the core stack
 make help       # every target, grouped by module
 ```
-
-Weekend guide lives in `labs/01…11`. Interview bank in `interview/`.
 
 For the cloud lab, see the [OCI setup and live checks](oracle/README.md) and
 [push-to-deploy walkthrough](labs/06-terraform-gitops/CI-CD-DEEP-DIVE.md).

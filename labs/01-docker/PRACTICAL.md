@@ -1,7 +1,9 @@
 # 01 — Docker: practical lab
 
-All commands from the repo root (`/Users/kuldeep/cloud-native-lab`).
-Prereqs: `make doctor` passes, colima running, compose stack down (`make down`).
+[Course](../README.md) / [01 · Docker](README.md) / **3 of 3 · Practical**
+
+Run from the repo root. Check `make doctor` and start Colima if needed.
+Use a disposable lab stack. Avoid deleting any volumes that contain data you need.
 
 ## 1. Build both images and compare sizes
 
@@ -35,6 +37,20 @@ layer, and the optimized image to be dominated by the copied `.venv`. Note:
 `1.0.0` and `2.0.0` share the same image ID — `scripts/build-images.sh` tags the
 same bytes twice; the "version" is an env var, not a rebuild.
 
+### Test the first quiz question
+
+Predict whether the second container can read the first container's file.
+Each `docker run` below creates a separate container without a shared volume.
+
+```bash
+docker run --rm incident-api:1.0.0 sh -c 'echo hello > /tmp/note.txt && cat /tmp/note.txt'
+docker run --rm incident-api:1.0.0 sh -c 'test ! -e /tmp/note.txt && echo "Separate writable layer"'
+```
+
+Expect `hello`, then `Separate writable layer`. The `--rm` flag removes each
+container on exit. In exercise 3, compare this result with database files on
+a named volume.
+
 ## 2. Bring up the compose stack
 
 ```bash
@@ -42,7 +58,7 @@ make docker-up
 ```
 
 ```text
-~[+] Running 4/4 … container lab-db-1 Healthy … container lab-api-1 Started
+~[+] Running 4/4 … container docker-db-1 Healthy … container docker-api-1 Started
 ~ compose ready
 ```
 
@@ -76,37 +92,46 @@ Now prove the database is not the container. Create an incident, tear the stack
 down, bring it back, and check the row survived:
 
 ```bash
-curl -sf -X POST http://localhost:8080/incidents \
-  -H 'content-type: application/json' -d '{"title":"persistence check"}'
+incident_id=$(curl -fsS -X POST http://localhost:8080/incidents \
+  -H 'content-type: application/json' -d '{"title":"persistence check"}' | jq -er '.id')
+echo "Record this ID before stopping the stack: $incident_id"
+```
+
+Once you have a numeric ID, continue in the same terminal:
+
+```bash
 docker compose -f docker/compose.yaml down
-docker compose -f docker/compose.yaml up -d db db-init api frontend && sleep 5
+make docker-up
+curl -fsS "http://localhost:8080/incidents/${incident_id:?create an incident first}" | jq '{id,title}'
 docker volume ls | grep db-data
 ```
 
 ```text
-~localhost_db-data
+~{"id": 2, "title": "persistence check"}
+~local    docker_db-data
 ```
 
-The named volume `db-data` outlived `compose down`. Delete it explicitly
+Check that the ID matches your recorded value. The named volume `db-data`
+outlived `compose down`. Delete it explicitly
 (`down -v`) and the data is gone — that's the one command to fear in prod.
 
 ## 4. Look inside a running container
 
-**Predict:** will `docker exec` into a container work with `apt`, and will
-`whoami` print `root`? (Read `docker/Dockerfile` first.)
+**Predict:** which user and command will you see? Read `USER` and `CMD` in
+[the Dockerfile](../../docker/Dockerfile) first.
 
 ```bash
-docker exec -it $(docker ps -qf name=lab-api-1) sh -c 'whoami; id -u; ps aux | head -3'
+docker compose -f docker/compose.yaml exec -T api sh -c 'whoami; id -u; tr "\000" " " </proc/1/cmdline; echo'
 ```
 
 ```text
 ~app
 ~10001
-~PID 1: /app/.venv/bin/python …/uvicorn app.main:app …
+~/app/.venv/bin/python …/uvicorn app.main:app …
 ```
 
-The app runs as UID 10001, not root. Also notice: no package cache, no `pip`,
-no build tools — they lived in the `deps` stage and were never copied out.
+The app runs as UID 10001. The last line reads the startup command for PID 1
+directly from Linux's `/proc` filesystem, so it also works on slim images without `ps`.
 
 ## 5. Optional: the AI compose overlay
 
@@ -136,3 +161,7 @@ make down
 Take one service your team builds and run it with a non-root user plus a
 multi-stage build. If the pipeline doesn't enforce it, open the PR yourself —
 it's usually 5 lines and shrinks both image size and CVE surface.
+
+---
+
+[← Review MCQs](MCQ.md) · [Course map](../README.md) · **[Next: 02 · Kubernetes core →](../02-kubernetes-core/README.md)**

@@ -1,5 +1,9 @@
 # 08 — Istio: practical lab
 
+[Course](../README.md) / [08 · Istio](README.md) / **3 of 3 · Practical**
+
+> **Local lab:** Use `kind-lab` for these exercises. Check `kubectl config current-context` before changing cluster resources.
+
 Prereq: `make deploy` healthy; colima has headroom (Istio adds ~1 CPU/1Gi).
 
 ## 1. Install Istio and expose the gateway
@@ -159,3 +163,7 @@ make mtls-off
 Write the VirtualService diff your current release process *wishes* it had:
 one file, weights for v1/v2, rolled forward in steps by editing one number.
 Even without a mesh at work yet, the diff is the argument for getting one.
+
+---
+
+[← Review MCQs](MCQ.md) · [Course map](../README.md) · **[Next: 09 · AI inference →](../09-ai-inference/README.md)**

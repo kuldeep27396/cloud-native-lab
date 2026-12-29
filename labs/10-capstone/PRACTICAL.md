@@ -1,5 +1,9 @@
 # 10 — Capstone: practical lab
 
+[Course](../README.md) / [10 · Incident response](README.md) / **3 of 3 · Practical**
+
+> **Local lab:** Use `kind-lab` for these exercises. Check `kubectl config current-context` before changing cluster resources.
+
 Prereq: modules 02, 07, 08 healthy. `make monitoring-up` + `make istio-up` +
 `make istio-baseline` all done; `make deploy` since module 02.
 
@@ -125,3 +129,7 @@ Run a seeded canary on your staging cluster — whatever the proxy or ingress is
 with exactly one env-var flag like `LAB_INFERENCE_FAIL`. Make on-call run the
 incident drill. Then delete the flag and watch how much faster the next real
 canary goes.
+
+---
+
+[← Review MCQs](MCQ.md) · [Course map](../README.md) · **[Next: 11 · Policy and secrets →](../11-policy-secrets/README.md)**

@@ -20,7 +20,7 @@ claim only by pointing at the command that proved it.
 | oracle | — | two nodes Ready; HTTPS and password checks passed | `kubectl --kubeconfig ~/.kube/oci-k3s get nodes` and `AGENT_IP=<worker-ip> scripts/verify-oci-caddy.sh` |
 | scripts | — | partial | Check your context before each local lab |
 | failures | 6 | pending live verification sweep | 5 break/fix drills: wrong-image, crashloop, bad-probe, wrong-selector, oom |
-| labs | 45 | exercises partially tested | 11 modules including Gatekeeper and External Secrets |
+| [labs](../labs/README.md) | 68 | exercises partially tested | 11 modules with theory, 55 MCQs and practicals |
 | interview | 4 | numbered Q1–Q170 | questions.md, questions-policy-secrets.md, scenarios.md, cheatsheet.md |
 | docs | 4 | pending live verification sweep | architecture.md, glossary.md, resources.md, this file |
 | .github/workflows | 2 | [CI](https://github.com/kuldeep27396/cloud-native-lab/actions/runs/52486371838) and [deploy](https://github.com/kuldeep27396/cloud-native-lab/actions/runs/52486371886) passed | pytest, Docker, Helm, Kustomize, GHCR and manifest bump |
