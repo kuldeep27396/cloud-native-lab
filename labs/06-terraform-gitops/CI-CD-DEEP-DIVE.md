@@ -132,7 +132,11 @@ jobs:
 ```
 - Runners don't ship a standalone `kustomize` binary (kubectl's embedded copy has
   no `edit` verb) — hence the install step. Forgetting this = `kustomize: command
-  not found`.
+  not found`. Bonus gotcha we hit live: the upstream install script defaults to
+  dropping the binary into the **current directory** — and this repo contains a
+  `kustomize/` directory → `kustomize exists and is a directory. Remove it first.`
+  Fix: download a pinned release tarball into `/usr/local/bin` (also reproducible,
+  vs "latest script at master" which can drift under you).
 - `kustomize edit set image` rewrites the `images:` block of
   `kustomize/overlays/prod/kustomization.yaml`. This is the GitOps contract:
   **CI never touches the cluster; it only edits Git.** Compare with the
