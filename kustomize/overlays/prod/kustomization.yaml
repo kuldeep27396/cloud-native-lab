@@ -2,32 +2,36 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
 resources:
-  - ../../base
-  - ../../../kubernetes/scheduling/hpa.yaml
-  - ../../../kubernetes/scheduling/pdb.yaml
+- ../../base
+- ../../../kubernetes/scheduling/hpa.yaml
+- ../../../kubernetes/scheduling/pdb.yaml
 
 commonLabels:
   env: prod
 
 patches:
-  - target:
-      kind: Deployment
-      name: api
-    patch: |-
-      - op: replace
-        path: /spec/replicas
-        value: 3
-  - target:
-      kind: ConfigMap
-      name: api-config
-    patch: |-
-      - op: replace
-        path: /data/LOG_LEVEL
-        value: WARNING
-  - target:
-      kind: Deployment
-      name: api
-    patch: |-
-      - op: replace
-        path: /spec/template/spec/containers/0/resources/requests
-        value: { cpu: 250m, memory: 256Mi }
+- patch: |-
+    - op: replace
+      path: /spec/replicas
+      value: 3
+  target:
+    kind: Deployment
+    name: api
+- patch: |-
+    - op: replace
+      path: /data/LOG_LEVEL
+      value: WARNING
+  target:
+    kind: ConfigMap
+    name: api-config
+- patch: |-
+    - op: replace
+      path: /spec/template/spec/containers/0/resources/requests
+      value: { cpu: 250m, memory: 256Mi }
+  target:
+    kind: Deployment
+    name: api
+images:
+- name: incident-api
+  newName: ghcr.io/kuldeep27396/incident-api
+  newTag: sha-1bb56387fbbcc1e696c5154a6a8b91da7d8be71c
