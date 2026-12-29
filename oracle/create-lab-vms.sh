@@ -28,7 +28,7 @@ for NAME in lab-k3s-server lab-k3s-agent; do
     --display-name "$NAME" --image-id "$IMAGE_OCID" \
     --subnet-id "$SUBNET_OCID" --assign-public-ip true \
     --ssh-authorized-keys-file "$SSH_KEY" --wait-for-state RUNNING \
-    --query 'data.{id:id,"public ip":null}' --output table >/dev/null 2>&1 || true
+    --query 'data.{id:id,name:"display-name"}' --output table
 done
 
 echo "==> public IPs:"

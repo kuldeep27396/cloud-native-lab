@@ -2,6 +2,8 @@
 # Deploy the full core stack with raw manifests (no Helm/Kustomize yet).
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# Namespace first — files in one dir apply in arbitrary order otherwise.
+kubectl apply -f kubernetes/fundamentals/namespace.yaml
 kubectl apply -f kubernetes/fundamentals/
 kubectl apply -f kubernetes/workloads/
 kubectl apply -f kubernetes/security/rbac.yaml
