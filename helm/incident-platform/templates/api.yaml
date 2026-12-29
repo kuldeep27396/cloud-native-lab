@@ -11,6 +11,9 @@ spec:
     metadata:
       labels: { app: api }
     spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
       containers:
         - name: api
           image: "{{ .Values.api.image }}:{{ .Values.api.tag }}"

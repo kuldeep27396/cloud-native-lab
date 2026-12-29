@@ -5,8 +5,9 @@ set -uo pipefail
 MODULE="${1:-all}"
 pass=0; failed=0
 t() { # t <name> <cmd...>
-  if out=$("$@" 2>&1); then echo "PASS $1"; pass=$((pass+1));
-  else echo "FAIL $1"; echo "$out" | tail -3 | sed 's/^/     /'; failed=$((failed+1)); fi
+  local name="$1"; shift
+  if out=$("$@" 2>&1); then echo "PASS $name"; pass=$((pass+1));
+  else echo "FAIL $name"; echo "$out" | tail -3 | sed 's/^/     /'; failed=$((failed+1)); fi
 }
 k() { kubectl "$@"; }
 

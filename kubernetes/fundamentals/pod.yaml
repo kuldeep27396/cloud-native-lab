@@ -6,7 +6,8 @@ metadata:
   name: api-bare
   namespace: app
   labels:
-    app: api
+    # deliberately NOT app=api — a bare Pod isn't managed by the Service's selector
+    app: api-bare
 spec:
   containers:
     - name: api

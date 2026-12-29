@@ -11,7 +11,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PATH="/app/.venv/bin:$PATH"
 COPY --from=deps /app/.venv /app/.venv
 COPY app ./app
 RUN useradd -r -u 10001 app && chown -R app /app
-USER app
+# numeric UID: Kubernetes runAsNonRoot can only *verify* numeric users
+USER 10001
 EXPOSE 8080
 HEALTHCHECK --interval=10s --timeout=3s --retries=3 \
     CMD python -c "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8080/healthz')"
