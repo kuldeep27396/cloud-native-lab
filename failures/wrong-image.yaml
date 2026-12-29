@@ -1,0 +1,18 @@
+# Symptom to diagnose: new deployment never goes ready. Find it before reading this.
+# Root cause: image tag doesn't exist -> ImagePullBackOff (see kubectl describe).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: broken-image
+  namespace: app
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: broken-image } }
+  template:
+    metadata: { labels: { app: broken-image } }
+    spec:
+      containers:
+        - name: api
+          image: incident-api:does-not-exist
+          imagePullPolicy: Always
+          ports: [{ containerPort: 8080 }]

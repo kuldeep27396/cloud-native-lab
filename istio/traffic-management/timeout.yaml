@@ -1,0 +1,13 @@
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: api
+  namespace: app
+spec:
+  hosts: ["*"]
+  gateways: [api-gateway]
+  http:
+    - timeout: 2s # any request slower than this gets 504 at the proxy
+      route:
+        - destination: { host: api, subset: v1, port: { number: 80 } }
+          weight: 100

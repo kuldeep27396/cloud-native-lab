@@ -1,0 +1,28 @@
+[project]
+name = "incident-api"
+version = "0.1.0"
+description = "Incident management API used across cloud-native-lab"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "sqlalchemy>=2",
+    "psycopg[binary]>=3.2",
+    "httpx>=0.27",
+    "prometheus-client>=0.20",
+]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+otel = [
+    "opentelemetry-sdk>=1.27",
+    "opentelemetry-instrumentation-fastapi>=0.48b0",
+    "opentelemetry-exporter-otlp-proto-http>=1.27",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

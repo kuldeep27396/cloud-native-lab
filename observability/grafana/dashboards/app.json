@@ -1,0 +1,43 @@
+{
+  "title": "Incident API — Golden Signals",
+  "uid": "lab-app",
+  "schemaVersion": 39,
+  "time": { "from": "now-30m", "to": "now" },
+  "refresh": "10s",
+  "panels": [
+    {
+      "id": 1, "type": "timeseries", "title": "Requests/sec", "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "targets": [{ "expr": "sum(rate(http_requests_total[2m]))", "legendFormat": "rps" }]
+    },
+    {
+      "id": 2, "type": "timeseries", "title": "5xx error %", "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "targets": [{ "expr": "100 * sum(rate(http_requests_total{status=~\"5..\"}[2m])) / sum(rate(http_requests_total[2m]))", "legendFormat": "error %" }]
+    },
+    {
+      "id": 3, "type": "timeseries", "title": "Latency p50/p95/p99", "gridPos": { "h": 8, "w": 24, "x": 0, "y": 8 },
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "targets": [
+        { "expr": "histogram_quantile(0.50, sum by (le) (rate(http_request_duration_seconds_bucket[2m])))", "legendFormat": "p50" },
+        { "expr": "histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket[2m])))", "legendFormat": "p95" },
+        { "expr": "histogram_quantile(0.99, sum by (le) (rate(http_request_duration_seconds_bucket[2m])))", "legendFormat": "p99" }
+      ]
+    },
+    {
+      "id": 4, "type": "stat", "title": "Incidents created", "gridPos": { "h": 6, "w": 8, "x": 0, "y": 16 },
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "targets": [{ "expr": "incidents_created_total" }]
+    },
+    {
+      "id": 5, "type": "stat", "title": "In-flight", "gridPos": { "h": 6, "w": 8, "x": 8, "y": 16 },
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "targets": [{ "expr": "http_requests_in_progress" }]
+    },
+    {
+      "id": 6, "type": "stat", "title": "DB errors", "gridPos": { "h": 6, "w": 8, "x": 16, "y": 16 },
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "targets": [{ "expr": "database_errors_total" }]
+    }
+  ]
+}

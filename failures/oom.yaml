@@ -1,0 +1,22 @@
+# watch -n2 'kubectl -n app get pods -l app=oom-victim' and see why it cycles.
+# The container allocates far more than its 64Mi limit -> OOMKilled -> restarts.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: oom-victim
+  namespace: app
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: oom-victim } }
+  template:
+    metadata: { labels: { app: oom-victim } }
+    spec:
+      containers:
+        - name: hog
+          image: python:3.13-slim
+          command:
+            - python
+            - -c
+            - 'x=[]; [(x.append(" " * 10**6)) for _ in range(20000)]; print("survived")'
+          resources:
+            limits: { memory: 64Mi }

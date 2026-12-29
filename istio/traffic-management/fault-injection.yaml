@@ -1,0 +1,16 @@
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: api
+  namespace: app
+spec:
+  hosts: ["*"]
+  gateways: [api-gateway]
+  http:
+    - fault:
+        abort:
+          percentage: { value: 50 }
+          httpStatus: 503
+      route:
+        - destination: { host: api, subset: v2, port: { number: 80 } }
+          weight: 100

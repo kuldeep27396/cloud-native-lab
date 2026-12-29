@@ -1,0 +1,10 @@
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: api-strict
+  namespace: app
+spec:
+  selector:
+    matchLabels: { app: api }
+  mtls:
+    mode: STRICT # plaintext traffic to api is rejected

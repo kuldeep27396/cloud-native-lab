@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Incident Platform</title>
+  <style>
+    body { font: 15px/1.5 system-ui, sans-serif; max-width: 720px; margin: 2rem auto; }
+    input, textarea, button { font: inherit; margin: .2rem 0; width: 100%; }
+    button { width: auto; }
+    .inc { border-bottom: 1px solid #ddd; padding: .5rem 0; }
+    code { background: #f3f3f3; padding: .1rem .3rem; }
+  </style>
+</head>
+<body>
+  <h1>Incident Platform <small id="version"></small></h1>
+  <p>Static UI talking to <code>/api</code> (nginx reverse-proxies to the API Service).</p>
+  <input id="title" placeholder="Incident title" value="">
+  <textarea id="desc" placeholder="Description"></textarea>
+  <button id="create">Create incident</button>
+  <div id="incidents"></div>
+<script>
+const api = '';
+async function load() {
+  const v = await fetch('/api/version').then(r => r.json());
+  document.getElementById('version').textContent = `— v${v.version} on ${v.hostname}`;
+  const list = await fetch('/api/incidents').then(r => r.json());
+  document.getElementById('incidents').innerHTML = list.map(i =>
+    `<div class="inc"><b>#${i.id} ${i.title}</b> [${i.severity} · ${i.status}]${i.summary ? `<br><small>AI: ${i.summary}</small>` : ''}</div>`).join('');
+}
+document.getElementById('create').onclick = async () => {
+  const title = document.getElementById('title').value;
+  const description = document.getElementById('desc').value;
+  if (!title) return alert('title required');
+  await fetch('/api/incidents', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ title, description }) });
+  await load();
+};
+load();
+</script>
+</body>
+</html>

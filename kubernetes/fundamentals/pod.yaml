@@ -1,0 +1,18 @@
+# Teaching artifact: a bare Pod. You basically never create these in real life —
+# understand it, then move to Deployments.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: api-bare
+  namespace: app
+  labels:
+    app: api
+spec:
+  containers:
+    - name: api
+      image: incident-api:1.0.0
+      imagePullPolicy: IfNotPresent
+      ports: [{ containerPort: 8080 }]
+      env:
+        - name: LOG_LEVEL
+          value: DEBUG

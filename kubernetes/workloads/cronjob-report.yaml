@@ -1,0 +1,22 @@
+# Suspended by default so the lab isn't noisy; unsuspend to see scheduled runs.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: incident-count-report
+  namespace: app
+spec:
+  schedule: "*/5 * * * *"
+  suspend: true
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: report
+              image: incident-api:1.0.0
+              imagePullPolicy: IfNotPresent
+              command:
+                - python
+                - -c
+                - 'import httpx; n=len(httpx.get("http://api/incidents").json()); print(f"incidents: {n}")'

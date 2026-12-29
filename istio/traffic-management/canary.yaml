@@ -1,0 +1,14 @@
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: api
+  namespace: app
+spec:
+  hosts: ["*"]
+  gateways: [api-gateway]
+  http:
+    - route:
+        - destination: { host: api, subset: v1, port: { number: 80 } }
+          weight: 90
+        - destination: { host: api, subset: v2, port: { number: 80 } }
+          weight: 10

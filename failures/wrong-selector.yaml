@@ -1,0 +1,24 @@
+# Pods healthy, Service exists, still 503/timeout: selector doesn't match ANY pod label.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: selector-victim
+  namespace: app
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: selector-victim } }
+  template:
+    metadata: { labels: { app: selector-victim } }
+    spec:
+      containers:
+        - name: api
+          image: incident-api:1.0.0
+          imagePullPolicy: IfNotPresent
+          env: [{ name: DATABASE_URL, value: "sqlite:////tmp/dev.db" }]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: selector-victim, namespace: app }
+spec:
+  selector: { app: apii } # bug: typo, matches nothing
+  ports: [{ port: 80, targetPort: 8080 }]

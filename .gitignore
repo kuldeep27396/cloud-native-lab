@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.venv/
+dev.db
+.pytest_cache/
+*.egg-info/
+.terraform/
+.terraform.lock.hcl
+terraform.tfstate*
+models/*.gguf
+.env
+.DS_Store
+kind-logs/
+verify-report.txt

@@ -1,0 +1,6 @@
+api:
+  replicas: 1
+  logLevel: DEBUG
+
+hpa:
+  enabled: false

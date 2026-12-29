@@ -1,0 +1,50 @@
+# cloud-native-lab
+
+One repo to learn platform engineering hands-on: Docker → Kubernetes → Helm →
+Kustomize → Terraform → GitOps → Prometheus/Grafana → Istio → AI inference —
+always on the same small incident-management app. Four weekends, ~80 exercises,
+160 interview questions.
+
+## Quickstart
+
+```bash
+make doctor     # is everything installed and alive?
+make setup      # installs tools, starts colima, creates kind cluster 'lab'
+make test       # app unit tests
+make docker-up  # run the app stack in compose
+make deploy     # build images, load into kind, deploy the core stack
+make help       # every target, grouped by module
+```
+
+Weekend guide lives in `labs/01…10`. Interview bank in `interview/`.
+
+## Layout
+
+| Path | What |
+|---|---|
+| `app/` | FastAPI incident API (+/metrics, probes, LLM summaries) |
+| `docker/` | basic vs multi-stage Dockerfile, compose |
+| `cluster/` | kind configs (3-node, 1-node) |
+| `kubernetes/` | raw manifests: fundamentals, workloads, scheduling, security |
+| `helm/incident-platform/` | the app as a chart (dev/prod values) |
+| `kustomize/` | base + dev/staging/prod overlays |
+| `terraform/local/` | namespace guardrails as code |
+| `gitops/` | Argo CD Core + in-cluster git mirror + Application |
+| `observability/` | kube-prometheus-stack values, rules, dashboards, Jaeger |
+| `istio/` | gateway, traffic mgmt, canary, fault injection, mTLS |
+| `ai-platform/` | llama.cpp + Qwen2.5-0.5B on CPU: manifest, benchmark, eval |
+| `oracle/` | free persistent host: setup, VM creation, cost guard |
+| `failures/` | 5 break/fix drills (don't read before diagnosing) |
+| `scripts/` | all automation; never run any kubectl against a non-`kind-lab` context |
+| `labs/`, `interview/`, `docs/` | the curriculum |
+
+## Machine notes (this Mac)
+
+- Real Docker runs on **colima** (4 CPU / 6 GB). The old `docker→podman` symlink was
+  replaced by the Docker CLI; restore with `ln -sf /opt/homebrew/podman/bin/podman /opt/homebrew/bin/docker`.
+- Oracle Cloud free tier hosts the persistent remote cluster — see `oracle/README.md`.
+  Budget guardrail: set a **$1 budget alert** in the OCI console before creating anything.
+
+## Status
+
+See `docs/STATUS.md` — every module marked verified / pending / blocked with evidence.

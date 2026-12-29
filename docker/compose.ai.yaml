@@ -1,0 +1,19 @@
+# Overlay: docker compose -f docker/compose.yaml -f docker/compose.ai.yaml up
+services:
+  inference:
+    build:
+      context: ..
+      dockerfile: ai-platform/inference.Dockerfile
+    ports:
+      - "8090:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  api:
+    environment:
+      INFERENCE_URL: http://inference:8080/v1
+    depends_on:
+      - inference

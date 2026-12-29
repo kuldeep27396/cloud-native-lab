@@ -1,0 +1,16 @@
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: api-policy
+  namespace: app
+spec:
+  selector:
+    matchLabels: { app: api }
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            namespaces: ["istio-system"] # ingress gateway only
+    - from:
+        - source:
+            namespaces: ["app"] # east-west inside the app namespace

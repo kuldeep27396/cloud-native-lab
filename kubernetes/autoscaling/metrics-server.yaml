@@ -1,0 +1,10 @@
+# Applied by scripts/setup-metrics-server.sh — helm install of metrics-server
+# with --kubelet-insecure-tls is kind's required flag. File kept as a pointer:
+# kubectl get pods -n kube-system -l app.kubernetes.io/name=metrics-server
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: metrics-server-note
+  namespace: app
+data:
+  how: "scripts/setup-metrics-server.sh installs it via Helm with --set args={--kubelet-insecure-tls}"

@@ -1,0 +1,18 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: db-init
+  namespace: app
+spec:
+  backoffLimit: 3
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: db-init
+          image: incident-api:1.0.0
+          imagePullPolicy: IfNotPresent
+          command: ["python", "-m", "app.db_init"]
+          env:
+            - name: DATABASE_URL
+              valueFrom: { secretKeyRef: { name: postgres-secret, key: DATABASE_URL } }

@@ -1,0 +1,34 @@
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --dev
+      - run: uv run pytest -q
+
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv lock --locked
+      - uses: docker/setup-buildx-action@v3
+      - run: docker build -f docker/Dockerfile -t incident-api:ci .
+      - run: docker run --rm incident-api:ci python -c "import app.main"
+
+  manifests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+      - uses: instrumenta/kubeval-action@master
+      - run: helm lint helm/incident-platform
+      - run: helm template dev helm/incident-platform -f helm/incident-platform/values-dev.yaml
+      - run: for env in dev staging prod; do kubectl kustomize kustomize/overlays/$env >/dev/null; done

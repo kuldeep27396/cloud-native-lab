@@ -1,0 +1,13 @@
+# Classic CrashLoopBackOff: the process exits 1 immediately.
+# Diagnosis path: kubectl describe pod (Last State, Reason) + kubectl logs --previous.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: crashy
+  namespace: app
+spec:
+  containers:
+    - name: crashy
+      image: python:3.13-slim
+      command: ["python", "-c", "import sys; print('db config missing'); sys.exit(1)"]
+  restartPolicy: Always

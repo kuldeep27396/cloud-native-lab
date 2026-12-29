@@ -1,0 +1,53 @@
+# Local Git mirror *inside* the cluster so Argo CD can pull without any external
+# account. scripts/gitops-push.sh pushes the repo here via port-forward.
+# In production this would be github.com/yourorg/.git over a PAT or SSH deploy key.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: git-server-prepare
+  namespace: argocd
+data:
+  prepare.sh: |-
+    #!/bin/sh
+    set -e
+    if [ ! -d /repos/mirror.git ]; then
+      git init --bare /repos/mirror.git
+    fi
+    exec git daemon --reuseaddr --base-path=/repos --export-all --verbose /repos
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: git-server
+  namespace: argocd
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: git-server }
+  template:
+    metadata:
+      labels: { app: git-server }
+    spec:
+      containers:
+        - name: git-daemon
+          image: alpine/git:2.45.2
+          ports: [{ containerPort: 9418 }]
+          command: ["/bin/sh", "/prepare/prepare.sh"]
+          volumeMounts:
+            - { name: script, mountPath: /prepare }
+            - { name: repos, mountPath: /repos }
+      volumes:
+        - name: script
+          configMap: { name: git-server-prepare, defaultMode: 0777 }
+        - name: repos
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: git-server
+  namespace: argocd
+spec:
+  selector: { app: git-server }
+  ports:
+    - { name: git, port: 9418, targetPort: 9418 }

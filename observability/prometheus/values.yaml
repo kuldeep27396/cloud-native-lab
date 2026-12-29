@@ -1,0 +1,32 @@
+# Trimmed kube-prometheus-stack for a 6GB lab VM. Kubernetes's own dashboards are
+# bundled in by default; our app + AI dashboards are provisioned via ConfigMaps.
+prometheus:
+  prometheusSpec:
+    retention: 2h
+    resources:
+      requests: { cpu: 50m, memory: 400Mi }
+      limits: { memory: 1Gi }
+  serviceMonitorSelectorNilUsesHelmValues: false # select ServiceMonitors by labels
+grafana:
+  adminPassword: admin
+  resources:
+    requests: { memory: 128Mi }
+    limits: { memory: 256Mi }
+  sidecar:
+    dashboards:
+      enabled: true
+      label: grafana_dashboard
+alertmanager:
+  enabled: true
+  alertmanagerSpec:
+    resources:
+      requests: { memory: 64Mi }
+nodeExporter:
+  enabled: true
+kube-state-metrics:
+  enabled: true
+# Components that don't meaningfully exist in kind — keep the lab small & quiet.
+kubeEtcd: { enabled: false }
+kubeScheduler: { enabled: false }
+kubeControllerManager: { enabled: false }
+kubeProxy: { enabled: false }
