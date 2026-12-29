@@ -20,13 +20,13 @@ fi
 IGW_ID=$(oci network internet-gateway list --compartment-id "$COMPARTMENT_OCID" \
   --vcn-id "$VCN_ID" --query 'data[0].id' --raw-output 2>/dev/null || true)
 [ -z "${IGW_ID:-}" ] && IGW_ID=$(oci network internet-gateway create \
-  --compartment-id "$COMPARTMENT_OCID" --vcn-id "$VCN_ID" --enabled true \
+  --compartment-id "$COMPARTMENT_OCID" --vcn-id "$VCN_ID" --is-enabled true \
   --display-name lab-igw --query 'data.id' --raw-output) && echo "==> igw created" >&2
 
 RT_ID=$(oci network route-table list --compartment-id "$COMPARTMENT_OCID" \
   --vcn-id "$VCN_ID" --query 'data[0].id' --raw-output)
 oci network route-table update --rt-id "$RT_ID" \
-  --route-rules "[{\"destination\":\"0.0.0.0/0\",\"networkEntityId\":\"$IGW_ID\"}]" >/dev/null \
+  --route-rules "[{\"destination\":\"0.0.0.0/0\",\"networkEntityId\":\"$IGW_ID\"}]" --force >/dev/null \
   && echo "==> default route -> internet gateway" >&2
 
 SUBNET_ID=$(oci network subnet list --compartment-id "$COMPARTMENT_OCID" \
@@ -49,7 +49,7 @@ EXTRA='
  {"protocol":"6","source":"0.0.0.0/0","tcpOptions":{"destinationPortRange":{"min":443,"max":443}}}'
 echo "$RULES" | jq -c ". + [$EXTRA]" > /tmp/lab-sl-rules.json
 oci network security-list update --security-list-id "$SL_ID" \
-  --ingress-security-rules "file:///tmp/lab-sl-rules.json" >/dev/null \
+  --ingress-security-rules "file:///tmp/lab-sl-rules.json" --force >/dev/null \
   && echo "==> ingress 22/80/443/6443 open" >&2
 
 echo "COMPARTMENT_OCID=$COMPARTMENT_OCID"
