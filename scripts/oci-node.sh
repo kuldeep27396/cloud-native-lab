@@ -40,5 +40,9 @@ allow FORWARD -i flannel.1 -s 10.42.0.0/16
 allow FORWARD -o cni0 -d 10.42.0.0/16 -m conntrack --ctstate RELATED,ESTABLISHED
 if [[ $role == server ]]; then
   allow INPUT -p tcp -m tcp --dport 6443
+elif [[ ${2:-} == caddy ]]; then
+  systemctl is-active --quiet caddy
+  allow INPUT -p tcp --dport 80
+  allow INPUT -p tcp --dport 443
 fi
 iptables-restore --test < /etc/iptables/rules.v4

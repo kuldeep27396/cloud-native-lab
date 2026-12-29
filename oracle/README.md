@@ -76,12 +76,44 @@ kubectl get --raw /api/v1/namespaces/app/services/api:80/proxy/version
 kubectl -n app port-forward svc/api 18080:80
 ```
 
-Open `http://127.0.0.1:18080/docs` while the last command runs. This is a
-ClusterIP service. There is no public ingress or paid load balancer.
+Open `http://127.0.0.1:18080/docs` while the last command runs. This connects
+directly to the ClusterIP service and bypasses the optional public proxy.
 If your public IP changes, add the new `/32` for TCP 6443 to `lab-vcn`'s
 security list and retire your old rule. Keep SSH access while testing.
 
-### What the bootstrap does on the two E2 Micro VMs
+## Optional password-protected HTTPS
+
+After GitOps reports `Healthy`, run these commands from the repo root on your Mac:
+
+```bash
+export AGENT_IP=<worker-public-ipv4>
+scripts/oci-caddy.sh
+# Allow time for Let's Encrypt to issue the first certificate.
+scripts/verify-oci-caddy.sh
+url="https://incident-api.${AGENT_IP//./-}.sslip.io"
+curl --netrc-file ~/.kube/oci-incident-api.credentials "$url/version"
+```
+
+Open `$url/docs` in a browser. The username is `lab`. To copy the password on
+macOS, run `awk '{printf "%s", $6}' ~/.kube/oci-incident-api.credentials | pbcopy`.
+Keep this file private (mode `600`). Anyone with the password can write incidents.
+Always sign in over HTTPS.
+
+The free sslip.io hostname resolves to the worker's public IP. Caddy runs as a
+systemd service on that VM, redirects HTTP to HTTPS, renews the certificate and
+checks the password before forwarding to `app/api`. It stores a bcrypt hash and
+strips the Authorization header. The API itself still trusts internal traffic.
+The worker needs inbound TCP 80 and 443 in both the OCI security list and Ubuntu
+firewall. This uses the existing VM and requires no paid domain or API Gateway.
+
+Ordinary rollouts keep the Service address. If the Service gets a new ClusterIP,
+rerun `scripts/oci-caddy.sh` to refresh the proxy. It reuses the local login.
+If the public IP changes, retire the old login file, update `AGENT_IP` and rerun
+the setup to create a new hostname and password. Stop using the old URL.
+To take the public endpoint offline, run
+`ssh ubuntu@"$AGENT_IP" 'sudo systemctl disable --now caddy'`.
+
+## What the bootstrap does on the two E2 Micro VMs
 
 1. `oci-node.sh` adds 2 GiB swap on the existing boot disk, persists it in
    `fstab`, and sets a 450 MiB Go memory target for the server. This is a soft

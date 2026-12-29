@@ -17,7 +17,7 @@ claim only by pointing at the command that proved it.
 | observability | 6 | pending live verification sweep | kube-prometheus-stack values, alert rules, ServiceMonitor, 2 Grafana dashboards, Jaeger |
 | istio | 10 | pending live verification sweep | gateway, traffic management (canary 90/10, fault injection, timeout), mTLS STRICT + authz, v1/v2 workloads |
 | ai-platform | 6 | pending live verification sweep | llama.cpp + Qwen2.5-0.5B-Instruct GGUF Q4_K_M (SHA256-verified), deployment, benchmark, evaluation |
-| oracle | — | two nodes Ready | `kubectl --kubeconfig ~/.kube/oci-k3s get nodes` |
+| oracle | — | two nodes Ready; HTTPS and password checks passed | `kubectl --kubeconfig ~/.kube/oci-k3s get nodes` and `AGENT_IP=<worker-ip> scripts/verify-oci-caddy.sh` |
 | scripts | — | partial | Check your context before each local lab |
 | failures | 6 | pending live verification sweep | 5 break/fix drills: wrong-image, crashloop, bad-probe, wrong-selector, oom |
 | labs | 45 | exercises partially tested | 11 modules including Gatekeeper and External Secrets |
