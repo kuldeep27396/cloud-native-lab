@@ -1,0 +1,25 @@
+# The production GitOps app: Argo CD (running on the OCI k3s cluster) watches
+# THIS GitHub repo and syncs kustomize/overlays/prod into the cluster.
+# No credentials needed while the repo is public.
+# Local counterpart: gitops/application.yaml (in-cluster git mirror) stays as the
+# offline teaching artifact.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: incident-platform-prod
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/kuldeep27396/cloud-native-lab.git
+    targetRevision: main
+    path: kustomize/overlays/prod
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: app
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

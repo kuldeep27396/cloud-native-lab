@@ -1,0 +1,60 @@
+name: deploy
+# The real push-to-deploy loop: main → GHCR image → manifest bump → Argo CD syncs.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write # bump-manifest commits the new tag
+  packages: write # push images to GHCR
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --dev
+      - run: uv run pytest -q
+
+  build-push:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # OCI VMs are ARM64: build linux/arm64 with QEMU on the x86 runner
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile
+          platforms: linux/arm64
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/incident-api:sha-${{ github.sha }}
+            ghcr.io/${{ github.repository_owner }}/incident-api:latest
+
+  bump-manifest:
+    needs: build-push
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - name: Install kustomize
+        run: curl -sf "https://raw.githubusercontent.com/kubernetes-sigs/kustomize/master/hack/install_kustomize.sh" | bash
+      - run: |
+          cd kustomize/overlays/prod
+          kustomize edit set image \
+            incident-api=ghcr.io/${{ github.repository_owner }}/incident-api:sha-${{ github.sha }}
+      - run: |
+          git config user.name "ci-bot"
+          git config user.email "ci-bot@users.noreply.github.com"
+          git add kustomize/overlays/prod/kustomization.yaml
+          git commit -m "deploy: incident-api sha-${GITHUB_SHA::7} [skip ci]"
+          git push

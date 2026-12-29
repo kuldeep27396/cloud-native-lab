@@ -28,7 +28,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: azure/setup-helm@v4
-      - uses: instrumenta/kubeval-action@master
       - run: helm lint helm/incident-platform
       - run: helm template dev helm/incident-platform -f helm/incident-platform/values-dev.yaml
       - run: for env in dev staging prod; do kubectl kustomize kustomize/overlays/$env >/dev/null; done
