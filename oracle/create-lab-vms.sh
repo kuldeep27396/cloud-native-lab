@@ -13,6 +13,8 @@ export SUPPRESS_LABEL_WARNING=True
 : "${COMPARTMENT_OCID:?set COMPARTMENT_OCID}"
 : "${SUBNET_OCID:?set SUBNET_OCID}"
 : "${SSH_KEY:?set SSH_KEY}"
+SSH_KEY="${SSH_KEY/#\~/$HOME}" # env-passed paths keep the literal tilde; OCI CLI won't expand it
+[ -f "$SSH_KEY" ] || { echo "SSH key not found: $SSH_KEY"; exit 1; }
 RETRY_MAX="${RETRY_MAX:-5}"     # attempts for A1 before falling back to micros
 RETRY_SLEEP="${RETRY_SLEEP:-100}"
 AD="$(oci iam availability-domain list --compartment-id "$COMPARTMENT_OCID" \
@@ -35,12 +37,14 @@ launch() { # launch <name> <shape> <shape-config-json>  -> instance OCID or "CAP
       --shape-config "$config" --display-name "$name" --image-id "$image" \
       --subnet-id "$SUBNET_OCID" --assign-public-ip true \
       --ssh-authorized-keys-file "$SSH_KEY" \
-      --query 'data.id' --raw-output 2>&1) && { echo "$out"; return 0; }
+      --query 'data.id' --raw-output 2>&1) \
+      && echo "$out" | grep -q "ocid1.instance" \
+      && { echo "$out"; return 0; }
     if echo "$out" | grep -q "Out of host capacity"; then
       echo "  $name: no $shape capacity, retry in ${RETRY_SLEEP}s" >&2
       sleep "$RETRY_SLEEP"
     else
-      echo "$out" >&2; return 1
+      echo "  $name: launch failed:" >&2; echo "$out" >&2; return 1
     fi
   done
   echo "CAPACITY"
@@ -73,8 +77,9 @@ try_pair() { # try_pair <shape> <config> ; sets SERVER / AGENT globals on succes
 
 SHAPE_USED=""
 if try_pair "VM.Standard.A1.Flex" '{"ocpus":1,"memoryInGBs":6}'; then
-  SHAPE_USED="A1.Flex 1 OCPU / 6GB"
-else
+  [ -n "$SERVER" ] && SHAPE_USED="A1.Flex 1 OCPU / 6GB"
+fi
+if [ -z "${SHAPE_USED:-}" ]; then
   echo "==> A1 unavailable in $AD right now — falling back to E2.1.Micro (1GB each)" >&2
   try_pair "VM.Standard.E2.1.Micro" '{"ocpus":1,"memoryInGBs":1}' || { echo "no capacity at all; re-run later" >&2; exit 1; }
   SHAPE_USED="E2.1.Micro 1 OCPU / 1GB (fallback)"
