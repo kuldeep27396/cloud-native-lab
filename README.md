@@ -16,7 +16,7 @@ make deploy     # build images, load into kind, deploy the core stack
 make help       # every target, grouped by module
 ```
 
-Weekend guide lives in `labs/01…10`. Interview bank in `interview/`.
+Weekend guide lives in `labs/01…11`. Interview bank in `interview/`.
 
 ## Layout
 
@@ -25,7 +25,7 @@ Weekend guide lives in `labs/01…10`. Interview bank in `interview/`.
 | `app/` | FastAPI incident API (+/metrics, probes, LLM summaries) |
 | `docker/` | basic vs multi-stage Dockerfile, compose |
 | `cluster/` | kind configs (3-node, 1-node) |
-| `kubernetes/` | raw manifests: fundamentals, workloads, scheduling, security |
+| `kubernetes/` | raw manifests: fundamentals, workloads, scheduling, security, policy (Gatekeeper + ESO) |
 | `helm/incident-platform/` | the app as a chart (dev/prod values) |
 | `kustomize/` | base + dev/staging/prod overlays |
 | `terraform/local/` | namespace guardrails as code |

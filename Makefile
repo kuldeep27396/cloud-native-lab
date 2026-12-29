@@ -111,6 +111,18 @@ mtls-off: ## back to permissive
 ai-up: ## download model, build, load, deploy inference
 	@scripts/ai-setup.sh
 
+policy-up: ## install Gatekeeper + admission constraints (module 11)
+	@scripts/policy-setup.sh
+
+policy-test: ## verify constraints exist and deny violations
+	@scripts/verify.sh policy
+
+secrets-up: ## install ESO + backend: make secrets-up PROVIDER=akeyless (default vault)
+	@scripts/secrets-setup.sh $(PROVIDER)
+
+secrets-test: ## verify ESO synced the target secret
+	@scripts/verify.sh secrets
+
 ai-test: ## real inference + evaluation through the API
 	@scripts/verify.sh ai
 	uv run python ai-platform/evaluation.py http://localhost:8080

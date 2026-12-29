@@ -1,0 +1,11 @@
+# POLICY DEMO: applying this must FAIL admission. Expect the API server to
+# reject it with messages from BOTH constraints (no :latest, no requests).
+apiVersion: v1
+kind: Pod
+metadata:
+  name: policy-violation-demo
+  namespace: app
+spec:
+  containers:
+    - name: nginx
+      image: nginx:latest

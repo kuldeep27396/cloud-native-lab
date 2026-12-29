@@ -56,11 +56,20 @@ ai_mod() {
   t "model file" test -f models/qwen2.5-0.5b-q4_k_m.gguf
   t "inference ready" k wait -n app --for=condition=ready pod -l app=inference --timeout=300s
 }
+policy() {
+  t "gatekeeper controller" k -n gatekeeper-system rollout status deploy/gatekeeper-controller-manager --timeout=60s
+  t "constraints registered" sh -c 'kubectl get k8srequiredresources requests-mandatory k8sdisallowlatest no-latest-tags k8sallowedregistries trusted-registries-only >/dev/null'
+  t "violation denied" sh -c '! kubectl apply -f kubernetes/policy/gatekeeper/violation-demo.yaml'
+}
+secrets() {
+  t "eso controller" k -n eso rollout status deploy/eso-external-secrets --timeout=60s
+  t "secret synced" sh -c '[ "$(kubectl -n app get secret postgres-secret -o jsonpath="{.data.POSTGRES_PASSWORD}" | base64 -d)" = "lab" ]'
+}
 
 case "$MODULE" in
-  all) core; helm_mod; kustomize_mod; terraform_mod; monitoring; istio_mod; ai_mod ;;
+  all) core; helm_mod; kustomize_mod; terraform_mod; monitoring; istio_mod; ai_mod; policy; secrets ;;
   core) core ;; helm) helm_mod ;; kustomize) kustomize_mod ;; terraform) terraform_mod ;;
-  monitoring) monitoring ;; istio) istio_mod ;; ai) ai_mod ;;
+  monitoring) monitoring ;; istio) istio_mod ;; ai) ai_mod ;; policy) policy ;; secrets) secrets ;;
   *) echo "unknown module: $MODULE"; exit 2 ;;
 esac
 echo "----"

@@ -1,0 +1,40 @@
+# Admission policy = a webhook in the API server's request path. Gatekeeper
+# (OPA) rejects non-compliant objects BEFORE they are persisted.
+# We use templates.gatekeeper.sh/v1beta1 (classic rego) — still supported, and
+# the syntax every Gatekeeper tutorial uses; v1 templates migrate to Rego v1.
+apiVersion: templates.gatekeeper.sh/v1beta1
+kind: ConstraintTemplate
+metadata:
+  name: k8srequiredresources
+spec:
+  crd:
+    spec:
+      names:
+        kind: K8sRequiredResources
+  targets:
+    - target: admission.k8s.gatekeeper.sh
+      rego: |-
+        package k8srequiredresources
+        violation[{"msg": msg}] {
+          c := input.review.object.spec.containers[_]
+          not c.resources.requests.memory
+          msg := sprintf("container <%v> must set resources.requests.memory", [c.name])
+        }
+        violation[{"msg": msg}] {
+          c := input.review.object.spec.containers[_]
+          not c.resources.requests.cpu
+          msg := sprintf("container <%v> must set resources.requests.cpu", [c.name])
+        }
+---
+apiVersion: constraints.gatekeeper.sh/v1beta1
+kind: K8sRequiredResources
+metadata:
+  name: requests-mandatory
+spec:
+  match:
+    kinds:
+      - apiGroups: [""]
+        kinds: ["Pod"]
+    excludedNamespaces:
+      [kube-system, kube-public, kube-node-lease, gatekeeper-system, istio-system,
+       monitoring, local-path-storage, argocd, eso, vault]
