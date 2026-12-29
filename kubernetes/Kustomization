@@ -1,0 +1,11 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - fundamentals/namespace.yaml
+  - fundamentals/configmap.yaml
+  - fundamentals/secret.example.yaml
+  - fundamentals/deployment.yaml
+  - fundamentals/service.yaml
+  - security/rbac.yaml
+  - workloads/postgres-statefulset.yaml
+  - workloads/job-db-init.yaml

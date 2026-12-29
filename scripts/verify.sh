@@ -32,7 +32,7 @@ helm_mod() {
   helm uninstall rel-test -n helm-lab >/dev/null 2>&1 || true
 }
 kustomize_mod() {
-  for env in dev staging prod; do t "kustomize $env" k kustomize kustomize/overlays/$env; done
+  for env in dev staging prod oci-micro; do t "kustomize $env" k kustomize kustomize/overlays/$env; done
 }
 terraform_mod() {
   (cd terraform/local && [ ! -d .terraform ] && terraform init -no-color >/dev/null; \
